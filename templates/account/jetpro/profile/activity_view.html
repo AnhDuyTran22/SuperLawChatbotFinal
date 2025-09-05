@@ -1,0 +1,167 @@
+{% extends 'account/'|add:website_template|add:'/profile/my-profile.html' %}
+
+{% load static %}
+
+{% block breadcrumb %}
+<ul class="breadcrumb fw-semibold fs-base my-1">
+    <li class="breadcrumb-item text-muted">
+        <a href="../dist/index.html" class="text-muted">Home</a>
+    </li>
+    <li class="breadcrumb-item text-muted">Dashboards</li>
+    <li class="breadcrumb-item text-dark">Activity</li>
+</ul>
+{% endblock breadcrumb %}
+
+{% block navbar_navs %}
+<!--begin::Navs-->
+<ul class="nav nav-stretch nav-line-tabs nav-line-tabs-2x border-transparent fs-5 fw-bold">
+    <!--begin::Nav item-->
+    <li class="nav-item mt-2">
+        <a class="nav-link text-active-primary ms-0 me-10 py-5 "
+           href="{% url 'account:my_profile_view' %}">Overview</a>
+    </li>
+    <!--end::Nav item-->
+    <!--begin::Nav item-->
+    <li class="nav-item mt-2">
+        <a class="nav-link text-active-primary ms-0 me-10 py-5 "
+           href="{% url 'account:user_settings_view' %}">Settings</a>
+    </li>
+    <!--end::Nav item-->
+    <!--begin::Nav item-->
+    <li class="nav-item mt-2">
+        <a class="nav-link text-active-primary ms-0 me-10 py-5 active"
+           href="{% url 'account:activity_view' %}">Activity</a>
+    </li>
+    <!--end::Nav item-->
+</ul>
+<!--begin::Navs-->
+{% endblock %}
+
+{% block content %}
+<!--begin::User Activity Logs-->
+<div class="card mb-5 mb-lg-10">
+    <!--begin::Card header-->
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div class="card-title">
+            <h3>User Activity Logs</h3>
+        </div>
+        <div class="card-toolbar" style="min-width: 250px;">
+            <input
+                type="text"
+                id="searchInput"
+                class="form-control form-control-sm"
+                placeholder="Search username, action or model..."
+                style="max-width: 250px;"
+            />
+        </div>
+    </div>
+    <!--end::Card header-->
+
+    <!--begin::Card body-->
+    <div class="card-body p-0">
+        <!--begin::Table wrapper-->
+        <div class="table-responsive">
+            <!--begin::Table-->
+            <table class="table align-middle table-row-bordered table-row-solid gy-4 gs-9">
+                <!--begin::Thead-->
+                <thead class="bg-light fs-6 fw-bold text-gray-700">
+                    <tr>
+                        <th>Username</th>
+                        <th>Action</th>
+                        <th>Target Model</th>
+                        <th>Created At</th>
+                    </tr>
+                </thead>
+                <!--end::Thead-->
+
+                <!--begin::Tbody-->
+                <tbody id="activity-log-body" class="text-gray-600 fw-semibold">
+                    <tr>
+                        <td colspan="4" class="text-center py-5">Loading...</td>
+                    </tr>
+                </tbody>
+                <!--end::Tbody-->
+            </table>
+            <!--end::Table-->
+        </div>
+        <!--end::Table wrapper-->
+    </div>
+    <!--end::Card body-->
+</div>
+<!--end::User Activity Logs-->
+
+<!--begin::Script-->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    let originalData = [];
+
+    const tbody = document.getElementById("activity-log-body");
+    const searchInput = document.getElementById("searchInput");
+
+    function renderRows(data) {
+        tbody.innerHTML = "";
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center py-5">No activity found.</td></tr>';
+            return;
+        }
+        data.forEach(log => {
+            const createdAt = new Date(log.created_at).toLocaleString();
+
+             // Tùy chỉnh class badge theo action
+            let badgeClass = "badge-light-primary"; // mặc định
+            if (log.action === "login") {
+                badgeClass = "badge-success";
+            } else if (log.action === "logout") {
+                badgeClass = "badge-danger";
+            } else if (log.action === "upload") {
+                badgeClass = "badge-info";
+            }
+
+            const row = `
+                <tr>
+                    <td>${log.username || "Unknown"}</td>
+                    <td><span class="badge ${badgeClass}">${log.action}</span></td>
+                    <td>${log.target_model || "-"}</td>
+                    <td>${createdAt}</td>
+                </tr>
+            `;
+            tbody.innerHTML += row;
+        });
+    }
+
+    fetch("{% url 'account:mock_user_activity_api' %}")
+        .then(response => response.json())
+        .then(data => {
+            originalData = data;
+            renderRows(originalData);
+        })
+        .catch(error => {
+            console.error("Failed to load activity logs", error);
+            tbody.innerHTML =
+                '<tr><td colspan="4" class="text-danger text-center py-5">Error loading data.</td></tr>';
+        });
+
+    searchInput.addEventListener("input", function () {
+        const query = this.value.toLowerCase().trim();
+        const filteredData = originalData.filter(log =>
+            (log.username && log.username.toLowerCase().includes(query)) ||
+            (log.action && log.action.toLowerCase().includes(query)) ||
+            (log.target_model && log.target_model.toLowerCase().includes(query))
+        );
+        renderRows(filteredData);
+    });
+});
+</script>
+<!--end::Script-->
+{% endblock %}
+
+
+
+
+
+
+
+
+
+
+
